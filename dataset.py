@@ -10,6 +10,10 @@ def create_dataset(num_samples=2000, seq_length=8, seed=42):
     Label:
         1 = Sorted sequence
         0 = Unsorted sequence
+
+    Negative samples:
+        Half are near-sorted (one adjacent pair swapped).
+        Half are randomly generated unsorted sequences.
     """
 
     rng = random.Random(seed)
@@ -29,25 +33,39 @@ def create_dataset(num_samples=2000, seq_length=8, seed=42):
         sequences.append(sequence)
         labels.append(1)
 
-    # Generate unsorted sequences
-    for _ in range(negative_samples):
+    # Generate challenging unsorted sequences
+    for i in range(negative_samples):
         while True:
             sequence = [
                 rng.randint(0, 9) for _ in range(seq_length)
             ]
 
+            # Half the negative samples will be near-sorted
+            if i % 2 == 0:
+                sequence.sort()
+
+                # Swap two adjacent elements
+                j = rng.randrange(seq_length - 1)
+
+                sequence[j], sequence[j + 1] = (
+                    sequence[j + 1],
+                    sequence[j]
+                )
+
+            # Ensure the sequence is actually unsorted
             if sequence != sorted(sequence):
                 break
 
         sequences.append(sequence)
         labels.append(0)
 
-    # Shuffle the dataset
+    # Shuffle the complete dataset
     combined = list(zip(sequences, labels))
     rng.shuffle(combined)
 
     sequences, labels = zip(*combined)
 
+    # Convert to PyTorch tensors
     X = torch.tensor(sequences, dtype=torch.long)
     y = torch.tensor(labels, dtype=torch.long)
 
